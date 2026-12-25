@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ov5EogSxjiZKtOY9V/RwcXlmW6vnoTArEFCLM7RmsYY='; style-src 'unsafe-inline'; connect-src https://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Вывод из Kamino · V5</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#192443;font:16px/1.45 system-ui,-apple-system,sans-serif}
+main{width:min(100%,590px);margin:auto;padding:28px 16px 70px}
+.top{display:flex;justify-content:space-between;font-size:12px;font-weight:750;letter-spacing:1.5px;color:#444d71}
+h1{font-size:clamp(25px,6.6vw,32px);line-height:1.12;letter-spacing:-.9px;margin:15px 0 7px}
+p{margin:7px 0}article,details{padding:16px;border-radius:16px;background:white;border:1px solid #dfe4ef;margin:14px 0}
+summary{cursor:pointer;font-size:15px;font-weight:650}small,.hint{display:block;color:#4f5c79;font-size:14px}
+.asset{display:flex;justify-content:space-between;align-items:center;font-size:19px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.3px;padding:4px 0}
+.asset span{color:#10644f}code,pre{display:block;font:14px/1.48 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;margin:6px 0 0;user-select:all}
+hr{border:none;border-top:1px solid #e6e9f1;margin:14px 0}.notice,.error{background:#e2ebfb;color:#183866;padding:14px;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}
+.error,.danger{background:#fff0d9;color:#753610}.danger{padding:12px 15px;border-radius:12px;font-size:14px}
+button{color:white;background:#344bc6;cursor:pointer;min-height:50px;padding:10px 12px;width:100%;margin:6px 0;border:0;border-radius:12px;font:650 16px/1.3 system-ui}
+button:disabled{color:#626d88;background:#e1e6f0;cursor:default}
+button:focus-visible,summary:focus-visible{outline:3px solid #c05903}
+label{display:flex;gap:10px;margin:15px 0}input{width:21px;height:21px;flex-shrink:0;accent-color:#344bc6}
+#send{background:#9c3619}#send:disabled{background:#999}#cancel{background:none;color:#344bc6}#sim{font:14px/1.55 system-ui;user-select:text}
+#receipt{background:white;border-radius:12px;padding:16px}ol{padding-left:22px;font-size:14px}
+</style></head>
+<body><main>
+<div class="top"><span>SOLANA MAINNET</span><span>V5 · БАЗА 767 БАЙТ</span></div>
+<h1>Вывод из Kamino</h1>
+<p class="hint">Личный инструмент. Оба депозита выводятся и переводятся одной транзакцией. Ключи и фразы восстановления здесь не нужны.</p>
+<article>
+<div class="asset">CRCLx <span>+12,39000417</span></div>
+<div class="asset">HOODx <span>+11,94297467</span></div>
+<small>Количество без множителя интерфейса</small>
+<hr><small>Куда · сверь с экраном SafePal X1</small><code id="to"></code>
+<hr><small>Откуда · единственный подписант и плательщик</small><code id="from"></code>
+<hr><small>Комиссия с приоритетом</small>
+<b>0,000365 SOL</b><p class="hint">Создание счетов оплачивается отдельно. Возврат SOL за закрытие позиции останется на старом адресе.</p>
+</article>
+<details><summary>14 исходных инструкций и счета</summary>
+<ol><li>Лимит 360 000 CU</li><li>Цена 1 000 000 микролампортов за CU</li>
+<li>ATA старого адреса для CRCLx</li><li>ATA SafePal для CRCLx</li><li>Обновление резерва CRCLx</li>
+<li>ATA старого адреса для HOODx</li><li>ATA SafePal для HOODx</li><li>Обновление резерва HOODx</li>
+<li>Обновление позиции</li><li>Полный вывод CRCLx</li><li>Перевод CRCLx на SafePal</li>
+<li>Обновление позиции</li><li>Полный вывод HOODx</li><li>Перевод HOODx на SafePal</li></ol><pre id="details"></pre>
+</details>
+<article><small>SHA-256 исходных 14 инструкций в сообщении с нулевым blockhash</small><code id="fp">Проверка…</code></article>
+<p class="hint">Проверка раскроет публичные адреса двум узлам, Solana и PublicNode. Состояние сети может измениться до исполнения.</p>
+<button id="preview">1. Проверить без подписи</button>
+<pre id="sim"></pre>
+<div role="status" aria-live="polite" class="notice" id="status">Начни с симуляции. Она не требует подключения Phantom.</div>
+<section id="review" hidden>
+<label><input type="checkbox" id="verified">Я сверил весь адрес на X1 и весь отпечаток в Scriptable. Проверил исходник и адрес сайта.</label>
+<label id="single" hidden><input type="checkbox" id="oneOK">Согласен использовать только один доступный узел для проверки и отправки.</label>
+<button id="connect" disabled>2. Подключить старый Phantom</button>
+<p class="hint">Подписывай только при совпадении данных. Если назначение непонятно или Phantom предупреждает о риске, отклони запрос.</p>
+<button id="sign" disabled>3. Только подписать в Phantom</button>
+<section id="sendBox" hidden>
+<article><small>Проверено после подписи</small><pre id="actual"></pre>
+<pre id="lhs"></pre>
+<label id="lhConsent" hidden><input type="checkbox" id="lhOK">Я проверил дополнительные условия Lighthouse. Их нет в исходном отпечатке.</label></article>
+<p class="danger">Следующее нажатие передаст подписанный пакет указанным выше узлам для исполнения. Страница будет повторять только этот пакет, пока есть срок и связь. Подтверждённый перевод необратим. Не закрывай вкладку.</p>
+<button id="send" disabled>4. Отправить оба токена на SafePal</button>
+</section>
+<button id="cancel">Сбросить без отправки</button>
+</section>
+<section id="receipt" hidden><small>Идентификатор транзакции</small><code id="sig"></code>
+<button id="again" disabled>Проверить статус без отправки</button>
+<label id="recheck" hidden><input id="understood" type="checkbox">Я проверил идентификатор и оба баланса. Перевода нет, оба депозита по-прежнему в Kamino.</label>
+<button id="restart" hidden disabled>Начать новую проверку без подписи</button></section>
+</main><script>'use strict';
+(()=>{
+const old = 'BwQUNcLA4VxytGFWQcQsikERCRdFtLyhwi1S7cNayvvG';
+const safe = '2ueVJ3F7ew5Af3V3DRdFf2czxVqeK6QDnHPSsqCPT2QQ';
+const loan = 'AWYGL4Gx4pYGa3YbcRmwDYcTYXYEjd6GKGc7pWtKUmpW';
+const market = '5wJeMrUYECGq41fxRESKALVcHnNX26TAWy4W98yULsua';
+const authority = '2Z7zhqp1eddmHNmEqexftST6DFPWmoL4QqfgiG5uJMJx';
+const scope = '3t4JZcueEzTbVP6kLxXrL3VpWx45jDer4eqysweBchNH';
+const klend = 'KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD';
+const farms = 'FarmsPZpWu9i7Kky8tPN37rs2TpmMrAZrC7S7vJa91Hr';
+const spl = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+const token = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+const ata = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+const sys = '11111111111111111111111111111111';
+const instructions = 'Sysvar1nstructions1111111111111111111111111';
+const compute = 'ComputeBudget111111111111111111111111111111';
+// Счета из двух депозитов. target — адрес токен-счёта SafePal, проверяется CreateIdempotent.
+const assets = [{
+  name: 'CRCLx', units: 1239000417n,
+  reserve: '57qagnQFuWw1seEqi6Z5JBvkm5xH5svdmq9dtqxG1rYy',
+  mint: 'XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1',
+  supply: '7AtXXWFRyBS3rSsbX7BHrDgvk8uERrreRYUS45e8QsmE',
+  collateralMint: 'CcNzPpZ3Td4v4XWfw19AKzkzQriyhLPxSemi9RcB3R6h',
+  vault: 'HLbApJHuReRjNcubKDSnjQJzEgBaWtVYqT2jR4U6Yrki',
+  source: 'CWACw4eyUTjgpRPdiKUwGzeKi5CfDh8qjdb5XQP2trTC',
+  target: '7sWy15fsvidgLXK1NNHLrwMKwGNbavLP3sTdYKu2iK74'
+},{
+  name: 'HOODx', units: 1194297467n,
+  reserve: '4UBJu5Xp1aziV9frBQBhc1RnKrgXHAWHYejQytkYr8gq',
+  mint: 'XsvNBAYkrDRNhA7wPHQfX3ZUXZyZLdnCQDfHZ56bzpg',
+  supply: 'FxKswSw4T1agtrVJwQnk5pi92rrQujczQFysghqpkrW',
+  collateralMint: '2pSdFrC63pBB5maotjDQ9nLgXE1HGZHPZFiL1hcYaPY2',
+  vault: '6mtH5FQKwkGZBCDdrBcf1LfzU73giYxU2AoiBiUHTyj2',
+  source: '8MmQKbt58vbuDUcztGY9KZ2WKdrSjKjzUNcRFhnTgpcj',
+  target: '2Qx8AMg77hy6M5JaWk8EWEx7mtjUjV6kCk8VyG4b7cvJ'
+}];
+const check = (v,reason) => { if (!v) throw Error(reason) };
+const zeros = n => Array(n).fill(0);
+function bytes(n, count) {
+  check(n>=0n && n<(1n<<BigInt(8*count)),'Размер числа');
+  return zeros(count).map((_,i)=>Number((n>>BigInt(8*i))&255n));
+}
+function key(address) {
+  let n=0n;
+  for (const c of address) {
+    const d='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'.indexOf(c);
+    check(d>=0,'Символ в адресе');
+    n=n*58n+BigInt(d);
+  }
+  const b=bytes(n,32).reverse();
+  let leading=0;
+  while(leading<32 && b[leading]===0) leading++;
+  check(leading===address.match(/^1*/)[0].length,'Размер адреса');
+  return b;
+}
+const matches=(a,i,b)=>b.every((v,j)=>a[i+j]===v);
+const amount=(a,i)=>a.slice(i,i+8).reverse().reduce((n,b)=>256n*n+BigInt(b),0n);
+function read(a,program) {
+  check(a && a.owner===program && a.data[1]==='base64','Неожиданный владелец или формат счёта');
+  return Array.from(atob(a.data[0]),c=>c.charCodeAt(0));
+}
+// Разрешён заранее профинансированный системный счёт без данных по точному адресу ATA.
+// Финальная модель обязана показать корректный Token-2022 со всеми проверками.
+function uninitialized(a) {
+  return a===null || (a?.owner===sys && a.executable===false && a.data?.[0]==='' && a.data?.[1]==='base64');
+}
+function verifyLoan(account) {
+  const b=read(account,klend);
+  check(b.length===3344 && matches(b,0,[168,206,141,106,88,76,172,167]) &&
+        matches(b,32,key(market)) && matches(b,64,key(old)),'Изменился владелец, рынок или формат Kamino');
+  check(b[2287]===0 && b.slice(1208,2240).every(v=>v===0),'Изменились займы');
+  check(b[2324]===0,'Изменился статус переноса');
+  for(let i=0;i<8;i++){
+    const p=96+136*i;
+    check(matches(b,p,i<2?key(assets[i].reserve):zeros(32)) &&
+      amount(b,p+32)===(i<2?assets[i].units:0n),'Изменился состав депозитов');
+  }
+}
+function balance(a,t,owner) {
+  const d=read(a,token);
+  check(d.length>=165 && matches(d,0,key(t.mint)) && matches(d,32,key(owner))
+    && d[108]===1 && matches(d,72,zeros(4)) && matches(d,129,zeros(4)),
+    t.name+': проверь владельца, делегата или статус токен-счёта');
+  return amount(d,64);
+}
+// Эталон v0 для сравнения. Перед подписью подставляется только свежий blockhash.
+const table = '8ofreL6hKfEet1DnhHVGvCTnSdz4pg85PpbuCUHnEcKm';
+const lookupProgram = 'AddressLookupTab1e1111111111111111111111111';
+const [cr,ho]=assets;
+const loadedW=[[88,cr.reserve],[93,cr.vault],[92,cr.collateralMint],[90,cr.supply],
+               [66,ho.reserve],[71,ho.vault],[70,ho.collateralMint],[68,ho.supply]];
+const loadedR=[[2,market],[86,authority],[84,scope],[7,spl],[8,sys],[5,instructions],[89,cr.mint],[67,ho.mint]];
+const expected='0da12f05e01f48b0a7a4e6816f44760e00bc01299c16e0a93b5626462e920091';
+const limit=360000n, price=1000000n; // микролампорты за CU
+const priority=Number((limit*price+999999n)/1000000n);
+function verifyTable(a,slot) {
+  const d=read(a,lookupProgram);
+  check(d.length>=56 && (d.length-56)%32===0 && (d.length-56)/32<=256 &&
+      matches(d,0,[1,0,0,0]) && matches(d,4,Array(8).fill(255)) &&
+      amount(d,12)<BigInt(slot),'Таблица неактивна, обновляется или повреждена');
+  for(const [i,address] of [...loadedW,...loadedR])
+    check(matches(d,56+i*32,key(address)),'Другой адрес в таблице, индекс '+i);
+}
+function build(credits) {
+  const writable=[old,loan,cr.source,cr.target,ho.source,ho.target];
+  const readonly=[klend,farms,token,ata,compute,safe];
+  const fixed=writable.concat(readonly);
+  const keys=fixed.concat([...loadedW,...loadedR].map(x=>x[1]));
+  check(keys.length===28 && new Set(keys).size===keys.length,'Состав счетов');
+  const index=a=>{ const i=keys.indexOf(a);check(i>=0,'Нет счёта');return i };
+  const ops=[];
+  function ix(program,accounts,data){
+    check(accounts.length<128 && data.length<128,'Длина инструкции');
+    ops.push([index(program),accounts.length,...accounts.map(index),data.length,...data]);
+  }
+  ix(compute,[],[2,...bytes(limit,4)]);
+  ix(compute,[],[3,...bytes(price,8)]);
+  for(const t of assets) {
+    ix(ata,[old,t.source,old,t.mint,sys,token],[1]);
+    ix(ata,[old,t.target,safe,t.mint,sys,token],[1]);
+    ix(klend,[t.reserve,market,klend,klend,klend,scope],[2,218,138,235,79,201,25,102]);
+  }
+  assets.forEach((t,i)=>{
+    ix(klend,[market,loan,...assets.slice(i).map(a=>a.reserve)],[33,132,147,228,151,192,72,89]);
+    ix(klend,[old,loan,market,authority,t.reserve,t.mint,t.vault,t.collateralMint,
+       t.supply,t.source,klend,spl,token,instructions,klend,klend,farms],
+       [235,52,119,152,149,197,20,7,...Array(8).fill(255)]);
+    if(credits) ix(token,[t.source,t.mint,t.target,old],[12,...bytes(credits[i],8),8]);
+  });
+  const packet=[1,...zeros(64),128,1,0,readonly.length,fixed.length,...fixed.flatMap(key),
+      ...zeros(32),ops.length,...ops.flat(),1,...key(table),
+      loadedW.length,...loadedW.map(x=>x[0]),loadedR.length,...loadedR.map(x=>x[0])];
+  check(packet.length===(credits?767:733),'Неожиданный размер v0');
+  return packet;
+}
+const accounts=[loan,old,...assets.map(t=>t.source),...assets.map(t=>t.target)];
+function lamports(a) {
+  if(a===null)return 0;
+  check(Number.isSafeInteger(a?.lamports) && a.lamports>=0,'Нет данных SOL');
+  return a.lamports;
+}
+function costs(init,sim) {
+  // Стоимость создания отсутствующих счетов определяем по их состоянию в модели.
+  let rent=0;
+  for(let i=2;i<6;i++) {
+    const diff=lamports(sim.a[i])-lamports(init[i]);
+    check(diff>=0 && (uninitialized(init[i]) || diff===0),'Счета изменились во время проверки');
+    rent+=diff;
+  }
+  const fee=lamports(init[1])+lamports(init[0])-lamports(sim.a[1])-rent;
+  check(fee===5000+priority && (sim.fee==null || sim.fee===fee),'Неожиданная комиссия или изменение SOL');
+  check(lamports(init[1])>=rent+fee+1000000,'Нет запаса 0.001 SOL до закрытия позиции. Не пополняй старый адрес.');
+  return {fee,rent};
+}
+const fmt=n=>(n/100000000n)+'.'+String(n%100000000n).padStart(8,'0');
+const sol=n=>(n/1e9).toFixed(9);
+const $=id=>document.getElementById(id);
+const RPC=['https://api.mainnet-beta.solana.com','https://solana-rpc.publicnode.com'];
+const chain='solana:mainnet';
+const signatureFeature='solana:signTransaction';
+const methods=['getLatestBlockhash','getBlockHeight','getMultipleAccounts','simulateTransaction','sendTransaction','getSignatureStatuses'];
+const baseline=Uint8Array.from(build(assets.map(t=>t.units)));
+const binary=a=>btoa(String.fromCharCode(...a));
+const same=(a,b)=>a.length===b.length && matches(a,0,b);
+const names=nodes=>nodes.map(u=>new URL(u).hostname).join(' и ');
+const status=(s,error=false)=>{ $('status').textContent=s; $('status').className=error?'error':'notice' };
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let wallet=null, edKey=null, checked=null, held=null, attempted=false, busy=false, txid=null;
+const registry=new Set();
+const api=Object.freeze({register(...wallets){
+  for(const w of wallets)if(w.name==='Phantom')registry.add(w);
+  return ()=>wallets.forEach(w=>registry.delete(w));
+}});
+window.addEventListener('wallet-standard:register-wallet',event=>event.detail(api));
+window.dispatchEvent(new CustomEvent('wallet-standard:app-ready',{detail:api}));
+function addressOf(a){
+  return a?.address===old && same(a.publicKey,key(old)) && a.chains.includes(chain) && a.features.includes(signatureFeature);
+}
+function getAccount(){
+  check(registry.has(wallet),'Phantom больше не подключён.');
+  const ac=wallet.accounts.find(addressOf);
+  check(ac,'В Phantom выбери только старый адрес из раздела «Откуда».');
+  return ac;
+}
+function base58(buf){
+  let n=0n, out='',i=0;
+  for(const x of buf)n=n*256n+BigInt(x);
+  while(n){out='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'[Number(n%58n)]+out;n/=58n}
+  while(i<buf.length&&buf[i]===0)i++;
+  return '1'.repeat(i)+out;
+}
+async function sha(buf){
+  const res=await crypto.subtle.digest('SHA-256',buf);
+  return Array.from(new Uint8Array(res),n=>n.toString(16).padStart(2,'0')).join('');
+}
+async function templateCheck(){
+  const hash=await sha(baseline.slice(65));
+  check(hash===expected && matches(baseline,454,zeros(32)) && baseline[486]===14,'Не совпадает эталон v0.');
+  $('fp').textContent=hash;
+}
+class Unavailable extends Error {}
+async function request(url,method,params){
+  check(RPC.includes(url)&&methods.includes(method),'Неизвестный метод RPC.');
+  const write=method==='sendTransaction';
+  if(write)check(attempted && txid && params[0]===held?.encoded && held.nodes.includes(url),'Отправка заблокирована.');
+  if(method==='simulateTransaction')check(atob(params[0]).slice(1,65)==='\0'.repeat(64),'Для симуляции требуется копия без подписи.');
+  // Повторяются только чтение и симуляция. Отправкой управляет отдельный цикл.
+  const body=JSON.stringify({jsonrpc:'2.0',id:1,method,params});
+  const tries=write?1:attempted?2:4;
+  for(let i=0;i<tries;i++){
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),write?3200:2600);
+    let res;
+    try{
+      const r=await fetch(url,{method:'POST',signal:ctrl.signal,credentials:'omit',cache:'no-store',redirect:'error',
+        referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body});
+      if(r.ok)res=await r.json();
+      else if([401,403,404,405].includes(r.status))break;
+    }catch{}finally{clearTimeout(timer)}
+    if(res?.id===1 && !res.error && res.result!=null){
+      const min=params[1]?.minContextSlot;
+      const lag=min!=null && Number.isSafeInteger(res.result.context?.slot) && res.result.context.slot<min;
+      const missing=method==='simulateTransaction' && res.result.value?.err==='BlockhashNotFound';
+      if(!lag&&!missing)return res.result;
+    }else if(res?.error){
+      const code=res.error.code;
+      // Ошибку исполнения нельзя скрывать за переключением на другой узел.
+      if(code===-32002 || res.error.data?.err!=null || res.error.data?.InstructionError!=null ||
+         res.result?.value?.err!=null || !Number.isInteger(code))
+        throw Error('RPC отклонил '+method+' ('+code+').');
+      // Недоступный метод или неизвестный код узла. screen потребует согласия при потере второго RPC.
+      if(![-32016,-32005,-32004,-32603,429,-32429].includes(code))break;
+    }
+    if(i+1<tries)await wait([220,440,800][i]);
+  }
+  throw new Unavailable('Недоступен '+new URL(url).hostname+' для '+method+'.');
+}
+
+function slotOf(res,min=1){
+  const n=res?.context?.slot;
+  check(Number.isSafeInteger(n)&&n>=min,'Устаревший ответ узла.');
+  return n;
+}
+function dated(hash){
+  const buf=baseline.slice(),bh=key(hash);
+  check(!same(bh,zeros(32)),'Пустой blockhash.');
+  buf.set(bh,454);
+  return buf;
+}
+async function latest(url){
+  const r=await request(url,'getLatestBlockhash',[{commitment:'confirmed'}]);
+  const slot=slotOf(r), {blockhash:hash,lastValidBlockHeight:last}=r.value;
+  check(Number.isSafeInteger(last)&&last>0,'Срок не получен.');
+  return {url,slot,hash,last,packet:dated(hash)};
+}
+async function snapshot(url,min){
+  const list=[...accounts,table,cr.mint,ho.mint];
+  const r=await request(url,'getMultipleAccounts',[list,{encoding:'base64',commitment:'confirmed',minContextSlot:min}]);
+  const a=r.value, slot=slotOf(r,min);
+  check(a?.length===list.length,'Неполный снимок.');
+  verifyLoan(a[0]);verifyTable(a[6],slot);
+  check(a[1]?.owner===sys && a[1]?.data?.[0]==='' && lamports(a[1])>0,'Плательщик недоступен.');
+  const before=assets.map((t,i)=>{
+    const m=read(a[7+i],token);
+    check(m.length>=82 && m[44]===8 && m[45]===1,t.name+' изменился mint');
+    return [uninitialized(a[i+2])?0n:balance(a[i+2],t,old),uninitialized(a[i+4])?0n:balance(a[i+4],t,safe)];
+  });
+  return {a,slot,before};
+}
+async function evaluatePacket(url,bh,min){
+  const state=await snapshot(url,min);
+  const r=await request(url,'simulateTransaction',[binary(bh.packet),{commitment:'confirmed',minContextSlot:state.slot,
+    sigVerify:false,replaceRecentBlockhash:false,encoding:'base64',accounts:{addresses:accounts,encoding:'base64'}}]);
+  const slot=slotOf(r,state.slot),v=r.value,a=v?.accounts;
+  check(v?.err===null,'Симуляция не прошла. '+JSON.stringify(v?.err)?.slice(0,100));
+  check(a?.length===6 && (a[0]===null || a[0]?.lamports===0) && a[1]?.owner===sys,'Нет подтверждения закрытия позиции.');
+  check(Number.isSafeInteger(v.unitsConsumed)&&v.unitsConsumed>0&&v.unitsConsumed<=Number(limit),'Ошибка расхода CU.');
+  assets.forEach((t,i)=>{
+    check(balance(a[i+2],t,old)===state.before[i][0] && balance(a[i+4],t,safe)===state.before[i][1]+t.units,
+      'Прирост токенов или остаток не совпал. '+t.name);
+  });
+  const {fee,rent}=costs(state.a,{a,fee:v.fee});
+  check(rent<=3200000,'Стоимость создания счетов выше предела 0,0032 SOL.');
+  const facts=[fee,rent,lamports(state.a[1]),lamports(a[1]),...state.before.flat()].join('|');
+  return {slot,fee,rent,cu:v.unitsConsumed,facts,targets:state.before.map(x=>x[1])};
+}
+async function screen(nodes,fn){
+  const values=await Promise.allSettled(nodes.map(fn));
+  const ok=[];
+  values.forEach((v,i)=>{
+    if(v.status==='fulfilled')ok.push({...v.value,url:nodes[i]});
+    else if(!(v.reason instanceof Unavailable))throw v.reason;
+  });
+  check(ok.length,'Нет доступных RPC после повторов. Проверь сеть.');
+  return ok;
+}
+async function height(url,commitment='confirmed'){
+  const h=await request(url,'getBlockHeight',[{commitment}]);
+  check(Number.isSafeInteger(h)&&h>0,'Неверная высота блока.');return h;
+}
+async function fresh(url,bh,margin){
+  const remaining=bh.last-await height(url);
+  check(remaining>=margin&&remaining<=180,'Истекает срок blockhash или узлы не согласны. Начни заново.');
+}
+async function stage(nodes,fixed,min,ref,margin){
+  const results=await screen(nodes,async url=>{
+    const bh=fixed||await latest(url);
+    const report=await evaluatePacket(url,bh,Math.max(min,bh.slot));
+    await fresh(url,bh,margin);
+    return report;
+  });
+  check(results.every(r=>r.facts===(ref||results[0].facts)),'Изменились балансы или расход SOL. Проверь заново.');
+  return {...results[0],slot:Math.max(...results.map(r=>r.slot)),nodes:results.map(r=>r.url)};
+}
+function showReview(r){
+  const changed=checked && names(checked.nodes)!==names(r.nodes);
+  if(!checked||changed)$('oneOK').checked=false;
+  checked={...r,time:Date.now()};
+  $('sim').textContent='Слот '+r.slot+' · '+r.cu+' CU · ALT 16/16\nСчета '+sol(r.rent)+' SOL · комиссия '+sol(r.fee)+' SOL\nВсего до возврата '+sol(r.fee+r.rent)+' SOL\n'+names(r.nodes);
+  $('review').hidden=false;
+  $('single').hidden=r.nodes.length===2;
+  return !!changed;
+}
+async function preview(){
+  reset();await templateCheck();
+  status('Проверяю состояние позиции и симуляцию на каждом RPC…');
+  const r=await stage(RPC,null,1,null,30);
+  showReview(r);
+  status(r.nodes.length===2?'Оба узла согласны. Сверь адрес и отпечаток.':'Полную проверку прошёл только один RPC. Необходима отдельная галочка.',r.nodes.length===1);
+}
+function consent(checkAge=true){
+  check(checked && $('verified').checked && (checked.nodes.length===2 || $('oneOK').checked),'Сначала сверь данные и доступные узлы.');
+  if(checkAge)check(Date.now()-checked.time<180000,'Проверка устарела. Начни заново.');
+}
+
+async function connect(){
+  consent();
+  check(window.top===window && window.isSecureContext && location.protocol==='https:','Подключение доступно только на отдельной HTTPS-странице.');
+  check(!navigator.serviceWorker?.controller,'Страница под управлением service worker. Остановись.');
+  check(registry.size===1,'Нужен Phantom с Wallet Standard. Проверь встроенный браузер и версию приложения.');
+  const w=[...registry][0];
+  check(w.chains.includes(chain) && w.features[signatureFeature]?.supportedTransactionVersions?.includes(0),'Phantom не объявил поддержку v0 с отдельной подписью.');
+  try{edKey=await crypto.subtle.importKey('raw',Uint8Array.from(key(old)),{name:'Ed25519'},false,['verify'])}
+  catch{throw Error('Этот браузер не поддерживает локальную проверку Ed25519.')}
+  const res=await w.features['standard:connect'].connect();
+  check(res.accounts.some(addressOf),'Не выбран старый адрес. Не подключай кошелёк получателя.');
+  wallet=w;getAccount();
+  status('Подключён старый адрес. Следующий шаг запросит только подпись. В конце допустимы только распознанные проверки Lighthouse.');
+}
+// Проверка добавлений Phantom по форматам lighthouse-sdk. Другие команды запрещены.
+const lighthouse='L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95';
+function reader(b){
+  let p=0;
+  function take(n){
+    check(n>=0 && p+n<=b.length,'Обрыв данных v0 или Lighthouse.');
+    const piece=b.slice(p,p+n);p+=n;
+    return piece;
+  }
+  const u8=()=>take(1)[0];
+  function len(){
+    const x=u8();
+    if(x<128)return x;
+    const hi=u8();
+    check(hi>0 && hi<10,'Неверная длина в пакете.');
+    return (x&127)+128*hi;
+  }
+  return {take,u8,len,end:()=>check(p===b.length,'Лишние байты в пакете.')};
+}
+function assertions(target,data){
+  const ataAsset=assets.find(t=>target===t.source||target===t.target);
+  const title=ataAsset?ataAsset.name+(target===ataAsset.target?' SafePal':' Phantom'):
+    target===old?'SOL Phantom':target===safe?'SOL SafePal':target===loan?'Позиция':'';
+  check(title,'Неизвестный счёт Lighthouse.');
+  const {u8,take,end}=reader(data), kind=u8(),level=u8();
+  check([5,6,9,10].includes(kind)&&level<=6,'Неизвестная команда Lighthouse.');
+  const n=kind===6||kind===10?u8():1;
+  check(n>0&&n<=12,'Неподдерживаемое число проверок Lighthouse.');
+  const out=[];
+  function operator(max){
+    const x=u8();check(x<=max,'Неизвестный оператор Lighthouse.');
+    return ['=','≠','>','<','≥','≤'][x];
+  }
+  function num(name,size=8){
+    const value=take(size).reduceRight((v,x)=>v*256n+BigInt(x),0n);
+    return name+' '+operator(5)+' '+value;
+  }
+  function pub(name){const value=base58(take(32));return name+' '+operator(1)+' '+value}
+  function none(name){check(u8()===0&&u8()===0,'Необычная проверка полномочий Lighthouse.');return name+' отсутствует'}
+  for(let i=0;i<n;i++){
+    const field=u8();
+    let line;
+    if(kind===5||kind===6){
+      if(field===0)line=num('лампорты');
+      if(field===1)line=num('длина данных');
+      if(field===2)line=pub('программа');
+      if(field>=5&&field<=7){const x=u8();check(x<=1,'Неверный флаг.');line=['подпись','запись','исполнимый'][field-5]+' '+operator(1)+' '+x}
+    }else{
+      check(ataAsset,'Проверка токена на чужом счёте.');
+      if(field===0)line=pub('mint');
+      if(field===1)line=pub('владелец');
+      if(field===2)line=num('минимальные единицы');
+      if(field===3)line=none('делегат');
+      if(field===4)line=num('статус',1);
+      if(field===6)line=num('делегировано');
+      if(field===7)line=none('право закрытия');
+      if(field===8)line='проверка производного адреса';
+    }
+    check(line,'Неизвестное поле Lighthouse.');out.push(title+' · '+line);
+  }
+  end();return out;
+}
+// Сопоставляем программу и все аккаунты каждой инструкции по полным адресам.
+// При перекомпиляции индексы могут сдвинуться. Не доверяем адресам из подписанного пакета.
+function parseV0(buf){
+  check(buf.length<=1232,'Пакет больше 1232 байт.');
+  const {take,u8,len,end}=reader(buf);
+  check(u8()===1,'Лишний подписант.');take(64);
+  check(u8()===128&&u8()===1&&u8()===0,'Неверная версия или права подписи.');
+  const ro=u8(),count=len();
+  check((count===12||count===13)&&count-ro===6,'Изменены права на счета.');
+  const fixed=Array.from({length:count},()=>base58(take(32)));
+  const hash=base58(take(32)), total=len();
+  check(total>=14&&total<=22,'Изменилось число инструкций.');
+  const ops=Array.from({length:total},()=>{
+    const prog=u8();check(prog<count,'Программа не в статических ключах.');
+    return {program:fixed[prog],indices:take(len()),data:take(len())};
+  });
+  check(len()===1&&same(take(32),key(table)),'Изменена таблица.');
+  const keys=[...fixed];
+  for(const rows of [loadedW,loadedR]){
+    check(len()===rows.length,'Изменён состав ALT.');
+    for(const [idx,addr] of rows){
+      check(u8()===idx,'Изменены индексы ALT.');keys.push(addr);
+    }
+  }
+  end();
+  check(new Set(keys).size===keys.length && fixed[0]===old,'Подмена плательщика или повтор ключа.');
+  return {hash,w:fixed.slice(0,6).sort(),r:fixed.slice(6).sort(),ops:ops.map(o=>({
+    program:o.program,data:o.data,accounts:Array.from(o.indices,i=>{check(i<keys.length,'Неверный индекс.');return keys[i]})
+  }))};
+}
+function signedShape(buf,bh){
+  const original=dated(bh.hash);
+  if(buf.length===original.length&&buf[0]===1&&same(buf.slice(65),original.slice(65)))return [];
+  const a=parseV0(original),b=parseV0(buf);
+  check(b.hash===bh.hash&&same(a.w,b.w)&&same([...a.r,lighthouse].sort(),b.r)&&b.ops.length>14,
+    'Подменены права, счета либо blockhash.');
+  a.ops.forEach((op,i)=>{
+    const x=b.ops[i];
+    check(op.program===x.program&&same(op.accounts,x.accounts)&&same(op.data,x.data),
+      'Phantom изменил инструкцию '+(i+1)+'.');
+  });
+  return b.ops.slice(14).flatMap(op=>{
+    check(op.program===lighthouse&&op.accounts.length===1,'Допустимы только конечные проверки Lighthouse с одним счётом.');
+    return assertions(op.accounts[0],op.data);
+  });
+}
+async function validateSigned(buf,bh){
+  const extras=signedShape(buf,bh);
+  check(await crypto.subtle.verify('Ed25519',edKey,buf.slice(1,65),buf.slice(65)),'Подпись старого адреса не подтверждена.');
+  return extras;
+}
+
+async function sign(){
+  consent(false);getAccount();await templateCheck();
+  const {nodes,slot,facts}=checked;
+  status('Проверяю свежий blockhash и повторяю симуляцию…');
+  const available=await screen(nodes,latest);
+  const bh=available.reduce((a,b)=>a.slot<=b.slot?a:b);
+  const pre=await stage(available.map(r=>r.url),bh,slot,facts,35);
+  if(showReview(pre)){
+    status('Остался один RPC. До подписи подтверди этот выбор отдельно или повтори проверку.',true);return;
+  }
+  consent();
+  const account=getAccount();
+  status('Проверь запрос в Phantom. Если назначение непонятно, отклони его.');
+  const result=await wallet.features[signatureFeature].signTransaction({account,chain,transaction:bh.packet.slice()});
+  check(result.length===1,'Нужен один подписанный пакет.');
+  const buf=Uint8Array.from(result[0].signedTransaction);
+  const extras=await validateSigned(buf,bh);getAccount();
+  status('Подпись проверена локально. Проверяю именно возвращённое сообщение без подписи…');
+  const copy=buf.slice();copy.fill(0,1,65);
+  const post=await stage(pre.nodes,{...bh,packet:copy},pre.slot,facts,18);
+  const changed=showReview(post);
+  held={bh,buf,encoded:binary(buf),nodes:post.nodes,extras};
+  $('actual').textContent=buf.length+' байт · до высоты '+bh.last+'\nSHA-256 фактического сообщения с blockhash\n'+await sha(buf.slice(65));
+  $('lhs').textContent=extras.join('\n');
+  $('lhConsent').hidden=extras.length===0;$('lhOK').checked=false;
+  $('sendBox').hidden=false;
+  status((changed?'Остался один RPC. Подтверди его отдельно. ':'')+
+    (extras.length?'Phantom добавил проверки Lighthouse. Сверь их ниже.':'Все 14 инструкций совпали.')+
+    ' Для отправки нужно отдельное нажатие.',changed||extras.length>0);
+}
+let delivery=null;
+async function send(){
+  consent(false);getAccount();
+  check(held && !attempted,'Нужна новая проверка.');
+  const {bh,buf,nodes,encoded,extras}=held;
+  const again=await validateSigned(buf,bh);
+  check(encoded===binary(buf)&&same(extras,again)&&(!extras.length||$('lhOK').checked),'Пакет изменился или проверки не подтверждены.');
+  const usable=await screen(nodes,async url=>{await fresh(url,bh,8);return {url}});
+  if(usable.length!==nodes.length){
+    held.nodes=usable.map(r=>r.url);showReview({...checked,nodes:held.nodes});
+    status('Остался один RPC. Отправки ещё нет. Подтверди выбор и нажми отправку заново.',true);return;
+  }
+  consent(false);getAccount();
+  attempted=true;txid=base58(buf.slice(1,65));
+  delivery={last:bh.last,slot:bh.slot,nodes:[...nodes],rounds:0,seen:false,expired:false,done:false};
+  $('receipt').hidden=false;$('sig').textContent=txid;
+  $('sendBox').hidden=true;$('review').hidden=true;
+  $('status').scrollIntoView({block:'center'});
+  status('Передаю один и тот же пакет. До подтверждения не подписывай повторно.');
+  try{await submit();await poll(true)}finally{held=null}
+}
+async function submit(){
+  const d=delivery;
+  check(attempted && held && !d.expired && !d.done && !d.seen,'Повтор остановлен.');
+  const raw=held.encoded;
+  check(binary(held.buf)===raw && base58(held.buf.slice(1,65))===txid,'Пакет изменился.');
+  d.rounds++;
+  await Promise.allSettled(d.nodes.map(url=>request(url,'sendTransaction',[raw,{
+    encoding:'base64',skipPreflight:false,preflightCommitment:'confirmed',maxRetries:0,minContextSlot:d.slot
+  }])));
+}
+async function receipt(url,allowRecent=false){
+  let r;
+  try{
+    r=await request(url,'getSignatureStatuses',[[txid],{searchTransactionHistory:true}]);
+  }catch(e){
+    // Только для наблюдения. При проверке истечения срока обязательна история.
+    if(!allowRecent || !(e instanceof Unavailable))throw e;
+    r=await request(url,'getSignatureStatuses',[[txid],{searchTransactionHistory:false}]);
+  }
+  check(Array.isArray(r.value)&&r.value.length===1,'Нет ответа о статусе.');
+  const v=r.value[0];
+  if(v!==null)check(v && Number.isSafeInteger(v.slot) && v.err!==undefined &&
+    ['processed','confirmed','finalized'].includes(v.confirmationStatus),'Неполный ответ о статусе.');
+  return {v,slot:slotOf(r)};
+}
+async function expiryProof(){
+  const d=delivery;
+  // Даже если blockhash устарел, транзакция могла пройти раньше. Сначала история и финализированная позиция.
+  const proof=await Promise.allSettled(d.nodes.map(async url=>{
+    if(await height(url,'finalized')<=d.last)return false;
+    const history=await receipt(url);
+    if(history.v!==null)return false;
+    const r=await request(url,'getMultipleAccounts',[[loan,cr.target,ho.target],{
+      commitment:'finalized',encoding:'base64',minContextSlot:d.slot}]);
+    slotOf(r,d.slot);check(r.value?.length===3,'Снимок неполный.');
+    verifyLoan(r.value[0]);
+    return assets.every((t,i)=>{
+      const b=uninitialized(r.value[i+1])?0n:balance(r.value[i+1],t,safe);
+      return b===checked.targets[i];
+    });
+  }));
+  return proof.every(x=>x.status==='fulfilled'&&x.value===true);
+}
+async function poll(auto=false){
+  check(attempted&&txid&&delivery,'Нет идентификатора.');
+  const d=delivery;
+  $('restart').hidden=true;$('recheck').hidden=true;$('understood').checked=false;
+  const start=Date.now();
+  for(let i=0;i<(auto?55:1);i++){
+    const responses=await Promise.allSettled(d.nodes.map(async url=>{
+      const [s,h]=await Promise.allSettled([receipt(url,true),height(url)]);
+      return {s:s.value,h:h.value};
+    }));
+    const rows=responses.map(x=>x.value||{});
+    const seen=rows.map(x=>x.s?.v).filter(Boolean);
+    if(seen.length)d.seen=true;
+    const strong=seen.filter(v=>v.confirmationStatus!=='processed');
+    if(strong.length){
+      d.done=true;held=null;
+      if(strong.some(v=>v.err!==null)){
+        status('RPC сообщил об ошибке или расхождении. Сверь идентификатор и балансы в обозревателе.',true);
+        return;
+      }
+      status('Подтверждение '+strong[0].confirmationStatus+' · слот '+strong[0].slot+'. Сверь оба поступления по полному адресу SafePal.');
+      return;
+    }
+    const heights=rows.map(x=>x.h).filter(Number.isSafeInteger);
+    if(heights.some(h=>h>d.last))d.expired=true;
+    if(d.expired){
+      held=null;
+      status('Срок вышел. Проверяю историю и финализированные балансы…');
+      if(!d.seen && await expiryProof()){
+        $('recheck').hidden=false;$('restart').hidden=false;
+        status('Срок истёк. RPC не нашли транзакцию, оба депозита на месте. Сверь статус и оба баланса вручную перед новой проверкой.',true);
+        return;
+      }
+      status('Повторы прекращены. Исход ещё не установлен. Проверь статус снова после финализации.',true);
+    }else{
+      const eligible=rows.some(x=>x.s?.v===null && Number.isSafeInteger(x.h) && x.h<=d.last && d.last-x.h<=180);
+      if(auto && held && !d.seen && eligible && i>0 && Date.now()-start<80000)await submit();
+      status((d.seen?'Пакет замечен, жду подтверждения. ':'Подтверждения пока нет. ')+
+        'Раундов отправки '+d.rounds+'. Высота '+(heights.length?Math.max(...heights):'неизвестна')+' / '+d.last+'.');
+    }
+    if(!auto || Date.now()-start>=80000 || d.seen&&d.expired)break;
+    await wait(1550);
+  }
+  held=null;
+  status('Статус не установлен. Повторы остановлены. Нажми «Проверить статус» и сверь идентификатор. Не подписывай повторно.',true);
+}
+async function restart(){
+  check(attempted && delivery?.expired && !delivery.seen && !delivery.done && $('understood').checked && await expiryProof(),
+    'Нет подтверждения истечения срока и сохранности позиции.');
+  attempted=false;delivery=null;txid=null;
+  $('receipt').hidden=true;$('sig').textContent='';
+  reset();await preview();
+}
+
+function reset(){
+  if(attempted)return;
+  held=null;wallet=null;checked=null;edKey=null;
+  $('sendBox').hidden=true;$('review').hidden=true;$('sim').textContent='';
+  $('lhOK').checked=false;$('actual').textContent='';$('lhs').textContent='';
+  $('verified').checked=false;$('oneOK').checked=false;
+}
+function controls(){
+  const ok=checked && $('verified').checked && (checked.nodes.length===2||$('oneOK').checked);
+  $('preview').disabled=busy||attempted||!!held;
+  $('connect').disabled=busy||!ok||!!wallet||attempted;
+  $('sign').disabled=busy||!wallet||!ok||!!held||attempted;
+  $('send').disabled=busy||!held||!ok||attempted||(held.extras.length>0&&!$('lhOK').checked);
+  $('lhOK').disabled=busy||attempted;
+  $('restart').disabled=busy||!attempted||$('restart').hidden||!$('understood').checked;
+  $('understood').disabled=busy;
+  $('cancel').disabled=busy||attempted;
+  $('again').disabled=busy||!attempted;
+  $('verified').disabled=busy||!!held;
+  $('oneOK').disabled=busy;
+}
+function action(id,fn){
+  $(id).onclick=async e=>{
+    if(!e.isTrusted||busy||$(id).disabled)return;
+    busy=true;controls();
+    try{await fn()}catch(err){
+      if(!attempted)reset();
+      status(attempted?'Статус неизвестен. Не повторяй отправку, проверь идентификатор.':
+        'Стоп. Страница ничего не отправила в сеть на исполнение. '+String(err?.message||'Проверка прервана.').slice(0,200),true);
+    }finally{
+      busy=false;controls();
+      $('status').scrollIntoView({block:'center'});
+    }
+  };
+}
+$('from').textContent=old;$('to').textContent=safe;
+$('details').textContent='Obligation\n'+loan+'\n\n'+assets.map(t=>t.name+' · mint\n'+t.mint+'\nПолучатель ATA\n'+t.target).join('\n\n');
+$('lhOK').onchange=$('understood').onchange=$('oneOK').onchange=$('verified').onchange=controls;
+action('preview',preview);action('connect',connect);action('sign',sign);action('send',send);action('again',()=>poll(false));action('restart',restart);
+action('cancel',()=>{reset();status('Данные сеанса очищены. Разрешение на подключение можно удалить в Phantom.');});
+window.addEventListener('pagehide',()=>{if(!attempted){reset();controls();status('Сеанс завершён. Начни заново.')}});
+controls();
+templateCheck().catch(()=>{status('Не удалось проверить SHA-256. Нужен защищённый браузер.',true);$('preview').disabled=true});
+
+})();</script></body></html>
